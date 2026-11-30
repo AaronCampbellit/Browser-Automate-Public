@@ -1,0 +1,19 @@
+export function bluebeamCollectionUI({escape:e,time,table,pageSlice,viewState}) {
+  const unknown=v=>e(v??'Unknown'),yes=v=>v===null?'Unknown':v?'Yes':'No';
+  function section(s,hasResult) {
+    return `<h3>Bluebeam users and licenses</h3>${s?`<p class="muted">${e(s.organizationName)} · ${e(s.users.length)} users · ${e(s.licenses.length)} subscriptions · ${unknown(s.totals.usedSeats)} of ${unknown(s.totals.totalSeats)} seats used. Verified ${e(time(s.finishedAt))}. Stored observations may be stale.</p><label>Find users or licenses<input id="bluebeam-search" type="search" autocomplete="off" placeholder="Name, email, status, plan or subscription reference" value="${e(viewState().search)}"></label><div id="bluebeam-results"></div>`:`<p class="muted">${hasResult?'Loading stored users and licenses…':'Upload and verify a Bluebeam Org Admin session to collect users, assignments, seat totals and renewal information.'}</p>`}`;
+  }
+  function render(s) {
+    const target=document.getElementById('bluebeam-results');if(!target||!s)return;
+    const term=viewState().search.trim().toLowerCase(),match=values=>!term||values.some(v=>String(v??'').toLowerCase().includes(term));
+    const users=pageSlice('bluebeam-users',s.users.filter(u=>match([u.firstName,u.lastName,`${u.firstName??''} ${u.lastName??''}`,u.email,u.adminType,u.status,u.serialNumber,u.subscription?.productName,u.subscription?.serialNumber])),25);
+    const licenses=pageSlice('bluebeam-licenses',s.licenses.filter(p=>match([p.productName,p.product,p.serialNumber,p.subscriptionName,p.status])),20);
+    const renewals=pageSlice('bluebeam-renewals',s.renewals.filter(p=>match([p.product,p.serialNumber,p.accountName])),20);
+    target.innerHTML=`<h4>Users and assignments</h4>${table(['Name','Email','Role / status','Region','License assignment','Last login','Assigned on','Directory synced','Unpaid collaborator'],users.rows.map(u=>[e(`${u.firstName??''} ${u.lastName??''}`.trim()||'—'),e(u.email),e(`${u.adminType??'Unknown'} / ${u.status??'Unknown'}`),unknown(u.region),u.subscription?e(`${u.subscription.productName??'Unknown plan'} · ${u.subscription.serialNumber}`):u.serialNumber?e(u.serialNumber):'None reported',unknown(u.lastLoginDate),unknown(u.licenseAssignedAtDate),yes(u.scim),yes(u.unpaidCollaborator)]))}${users.pager}
+    <h4>Subscriptions</h4>${table(['Product / plan','Subscription reference','Status','Total seats','Available seats','Starts','Ends','Owner / consumer'],licenses.rows.map(p=>[e(p.productName??p.product??'Unknown'),e(p.serialNumber),unknown(p.status),unknown(p.totalSeats),unknown(p.availableSeats),unknown(p.startDate),unknown(p.endDate),e(`${p.owner?.name??'Unknown'} / ${p.consumer?.name??'Unknown'}`)]))}${licenses.pager}
+    <h4>Seat totals by plan</h4>${table(['Plan','Total','Used','Remaining'],s.plans.map(p=>[e(p.name),unknown(p.totalSeats),unknown(p.usedSeats),unknown(p.remainingSeats)]))}<p class="muted">Unpaid collaborators: ${unknown(s.totals.unpaidCollaborators)}. Seat quantities come from Bluebeam; user counts also include inactive and unlicensed members.</p>
+    <h4>License renewal information</h4><p class="muted">Provider-reported contract dates and do-not-renew settings. These describe subscriptions; session renewal runs separately.</p>${table(['Product','Subscription reference','Starts','Ends','Total seats','Available seats','Do not renew','Last updated'],renewals.rows.map(p=>[unknown(p.product),e(p.serialNumber),unknown(p.startDate),unknown(p.endDate),unknown(p.totalSeats),unknown(p.availableSeats),yes(p.doNotRenew),unknown(p.lastUpdated)]))}${renewals.pager}
+    ${s.unlistedAssignmentSerials.length?`<h4>Assignments without matching subscription details</h4>${table(['Subscription reference'],s.unlistedAssignmentSerials.map(p=>[e(p)]))}`:''}`;
+  }
+  return {section,render};
+}

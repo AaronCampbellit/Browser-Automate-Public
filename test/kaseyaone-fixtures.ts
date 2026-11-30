@@ -1,0 +1,5 @@
+import { k1Config, K1_UI, K1_API } from '../src/adapters/kaseyaone-contract.ts';
+export const k1FixtureConfig=k1Config({schema:1,organizationId:'invented-company',userEmail:'operator@example.invalid'});
+export const k1FixtureAuth=(version=1)=>({accessToken:'invented-access-'+version,refreshToken:'invented-refresh-'+version,expirationAccessTokenDate:new Date(Date.now()+3600000).toISOString(),expirationRefreshTokenDate:new Date(Date.now()+86400000).toISOString()});
+export const k1FixtureSession=(version=1)=>({schema:1 as const,capturedAt:new Date().toISOString(),locale:'en-US',timezone:'UTC',storageState:{cookies:[],origins:[{origin:K1_UI,localStorage:[{name:'auth_data',value:JSON.stringify(k1FixtureAuth(version))}]}]},sessionStorage:[{origin:K1_UI,values:{invented:'preserve-at-original-origin'}}]});
+export const k1FixtureExport=()=>{const s=k1FixtureSession();return {format:'scrapeyy-session',version:1,createdAt:s.capturedAt,source:{locale:s.locale,timezone:s.timezone},origins:[K1_UI,K1_API],cookies:[],storage:s.storageState.origins.map(o=>({...o,sessionStorage:[{name:'invented',value:'preserve-at-original-origin'}]}))};};

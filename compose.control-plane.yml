@@ -1,0 +1,77 @@
+name: browser-automate
+
+x-application: &application
+  image: browser-automate-control-plane:node24.21.0
+  pull_policy: never
+  user: "${BA_UID:?}:${BA_GID:?}"
+  network_mode: host
+  restart: unless-stopped
+  init: true
+  working_dir: ${BA_CHECKOUT:?}
+  environment:
+    RBA_SETTINGS: ${BA_PRIVATE_DIR:?}/settings.json
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  tmpfs:
+    - /tmp:rw,nosuid,nodev,size=128m,mode=1777
+  mem_limit: 512m
+  cpus: 1
+  pids_limit: 128
+  stop_grace_period: 45s
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
+
+services:
+  api:
+    <<: *application
+    command: [node, src/api/server.ts]
+    volumes:
+      - ${BA_CHECKOUT:?}:${BA_CHECKOUT:?}:ro
+      - ${BA_PRIVATE_DIR:?}:${BA_PRIVATE_DIR:?}
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - --input-type=module
+        - -e
+        - >-
+          import {readFileSync} from 'node:fs';
+          const c=JSON.parse(readFileSync(process.env.RBA_SETTINGS));
+          const r=await fetch('http://'+(c.demoHttp?.bindAddress??'127.0.0.1')+':'+c.port+'/',{headers:{Host:new URL(c.origin).host},signal:AbortSignal.timeout(4000)});
+          process.exit(r.status===200?0:1);
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
+
+  worker:
+    <<: *application
+    command: [node, src/orchestrator/worker.ts]
+    group_add: ["${BA_DOCKER_GID:?}"]
+    volumes:
+      - ${BA_CHECKOUT:?}:${BA_CHECKOUT:?}:ro
+      - ${BA_PRIVATE_DIR:?}:${BA_PRIVATE_DIR:?}
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ${BA_DOCKER_CLI:?}:/usr/local/bin/docker:ro
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - --input-type=module
+        - -e
+        - >-
+          import {readFileSync} from 'node:fs';
+          import pg from 'pg';
+          const c=JSON.parse(readFileSync(process.env.RBA_SETTINGS));
+          const db=new pg.Client({connectionString:c.databaseUrl,connectionTimeoutMillis:3000});
+          await db.connect();
+          try{const r=await db.query("SELECT EXISTS(SELECT 1 FROM workers WHERE heartbeat_at>clock_timestamp()-interval '30 seconds') AS online");process.exitCode=r.rows[0].online?0:1;}finally{await db.end();}
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
+

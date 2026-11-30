@@ -1,0 +1,8 @@
+import { rcConfig, RC_ORIGIN } from '../src/adapters/rocketcyber-contract.ts';
+export const rcFixtureConfig = rcConfig({ schema: 1, accountId: '12345', tableUserId: '23456', maxPages: 4 });
+export const rcFixtureSession = () => ({ schema: 1 as const, capturedAt: new Date().toISOString(), accountId: '12345', locale: 'en-US', timezone: 'UTC', storageState: { cookies: [{ name: '_console_session', value: 'invented-cookie', domain: 'app.rocketcyber.com', path: '/', expires: -1, secure: true, httpOnly: true }], origins: [{ origin: RC_ORIGIN, localStorage: [] }] }, sessionStorage: [{ origin: RC_ORIGIN, values: {} }] });
+export const rcFixtureDevice = (n: number) => ({ id: n.toString(16).padStart(32, '0'), customerId: 34567, customerName: 'Invented customer', hostname: `EXAMPLE-${n}`, ipv4Address: '192.0.2.10', macAddress: '02:00:00:00:00:01', createdAt: '2026-01-01T00:00:00Z', platform: 'Invented', family: 'Example OS', version: '1', edition: null, architecture: '64-bit', build: '123', release: null, operatingSystem: 'Example OS 1', accountPath: '1.12345.34567', agentVersion: '1.2.3', connectivity: 'online', lastConnectedAt: '2026-01-02T00:00:00Z', details: { secret: 'not-persisted' } });
+export function rcFixturePage(page: number, total = 101) {
+  const data = Array.from({ length: Math.min(100, total - (page - 1) * 100) }, (_, n) => rcFixtureDevice(n + 1 + (page - 1) * 100));
+  return { userId: 'a'.repeat(64), tableUserId: '23456', clientIds: ['34567'], login: false, metadata: { totalCount: total, currentPage: page, totalPages: Math.ceil(total / 100), dataCount: data.length, data }, rows: data.map(d => ({ id: d.id, comments: d.hostname === 'EXAMPLE-1' ? '<script>invented note</script>' : '' })) };
+}

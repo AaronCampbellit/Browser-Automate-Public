@@ -1,0 +1,44 @@
+{
+  "name": "browser-automate",
+  "version": "0.4.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.19.0 <25"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --test test/*.test.ts",
+    "check": "npm run typecheck && npm test && npm run test:host",
+    "test:host": "python3 -m unittest discover -s test -p '*_test.py' -v",
+    "collect": "node src/cli.ts",
+    "provision": "python3 provision-session.py",
+    "api": "node src/api/server.ts",
+    "worker": "node src/orchestrator/worker.ts",
+    "admin": "node src/orchestrator/admin.ts",
+    "test:backend": "node scripts/test-backend.ts",
+    "test:threatlocker:browser": "node scripts/test-threatlocker-browser.ts",
+    "test:kaseyaone:browser": "node scripts/test-kaseyaone-browser.ts",
+    "test:infocyte:browser": "node scripts/test-infocyte-browser.ts",
+    "test:autodesk:actions": "node scripts/test-autodesk-actions.ts",
+    "test:bluebeam:actions": "node scripts/test-bluebeam-actions.ts",
+    "test:bluebeam:browser": "node scripts/test-bluebeam-browser.ts",
+    "test:autodesk:browser": "node scripts/test-autodesk-browser.ts",
+    "test:rocketcyber:browser": "node scripts/test-rocketcyber-browser.ts",
+    "test:lenovo:search": "node scripts/test-lenovo-search.ts",
+    "test:lenovo:renewal": "node scripts/test-lenovo-renewal.ts",
+    "test:request-guard": "node scripts/test-request-guard.ts",
+    "test:lenovo:commerce": "node scripts/test-lenovo-commerce.ts",
+    "test:lenovo:assisted": "node scripts/test-lenovo-assisted.ts"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.1",
+    "pg": "8.23.1",
+    "playwright": "1.64.1"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.2",
+    "@types/pg": "8.23.1",
+    "typescript": "7.0.2"
+  }
+}

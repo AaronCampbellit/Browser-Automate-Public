@@ -1,0 +1,4 @@
+export const commerceSku='21TEST0001';
+export function commerceCart(filled=false){return{status:200,data:{currency:'USD',itemsLineCount:filled?1:0,cartNumber:filled?'invented-cart':null,editQuote:false,editSaveCart:false,editPriceLock:false,totalAmount:filled?1234:0,appliedCoupons:[],items:filled?[{productCode:commerceSku,qty:1,priceUnit:1234,totalPrice:1234,subItems:[]}]:[],unavailableProducts:[],invalidDcgProducts:[],invalidCTOProducts:[],notFoundProducts:[],lineLimitProducts:[],inventoryOOSProducts:[],priceInvalidProducts:[],invildProducts:[]}};}
+export const cartInput={searchActionId:'10000000-0000-4000-8000-000000000001',sku:commerceSku,quantity:1};
+export const quoteInput={cartActionId:'10000000-0000-4000-8000-000000000002',quoteName:'Invented test quote',quoteDescription:'Invented description'};
